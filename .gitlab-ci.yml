@@ -1,9 +1,8 @@
 include:
-  - project: 'kpihx-labs/skills/fluid'
+  - project: 'kpihx-labs/fluid'
     file: '/assets/ci-templates/docker-compose.yml'
 
 variables:
-  CI_RUNNER_TAG: "kpihx-pve-debian"
   FLUID_CARRIERS: "kpihx-pve-debian,kpihx-ubuntu"
   FLUID_STACK: "sapient"
   FLUID_PLACEMENT: "single-writer"
