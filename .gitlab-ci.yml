@@ -16,7 +16,7 @@ deploy:
   before_script:
     - |
       set -euo pipefail
-      APP_DIR="${FLUID_APPS_ROOT}/${FLUID_STACK}"
+      APP_DIR="${FLUID_APPS_ROOT:-$HOME/.config/fluid/apps}/${FLUID_STACK}"
       mkdir -p "${APP_DIR}"
       MONGO_PASS=""
       if [ -f "${APP_DIR}/.env" ]; then
