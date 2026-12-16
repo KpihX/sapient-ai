@@ -1,62 +1,54 @@
-stages:
-  - deploy
+include:
+  - project: 'kpihx-labs/skills/fluid'
+    file: '/assets/ci-templates/docker-compose.yml'
 
 variables:
-  DOCKER_DRIVER: overlay2
-  GIT_CLEAN_FLAGS: -ffdx -e .env
+  CI_RUNNER_TAG: "kpihx-pve-debian"
+  FLUID_CARRIERS: "kpihx-pve-debian,kpihx-ubuntu"
+  FLUID_STACK: "sapient"
+  FLUID_PLACEMENT: "single-writer"
+  FLUID_HEALTH_CONTAINER: "sapient-api"
+  FLUID_DESCRIPTION: "sapient-ai.kpihx-labs.com + sapient-api (shared Fluid MongoDB + n8n)"
+  COMPOSE_PROJECT: "fluid-sapient"
+  COMPOSE_FILE: "docker-compose.yml"
 
-deploy_homelab:
-  stage: deploy
-  tags:
-    - homelab
-  only:
-    - main
-  script:
-    - echo "Deploying sapient-ai stack to homelab..."
-    - echo "NVIDIA_API_KEY=$NVIDIA_API_KEY" > .env
-    - echo "NVIDIA_BASE_URL=${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}" >> .env
-    - echo "NVIDIA_MODEL=${NVIDIA_MODEL:-nvidia/nemotron-nano-9b-v2}" >> .env
-    - echo "MONGODB_DATABASE=${MONGODB_DATABASE:-nextgen}" >> .env
-    - echo "SAPIENT_API_HOST=$SAPIENT_API_HOST" >> .env
-    - echo "SAPIENT_API_HOST_FALLBACK=${SAPIENT_API_HOST_FALLBACK:-sapient-api.homelab}" >> .env
-    - echo "SAPIENT_FRONTEND_HOST=$SAPIENT_FRONTEND_HOST" >> .env
-    - echo "JWT_SECRET=$JWT_SECRET" >> .env
-    - echo "SAPIENT_ADMIN_PASSWORD=$SAPIENT_ADMIN_PASSWORD" >> .env
-    - echo "GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID" >> .env
-    - echo "GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET" >> .env
-    - echo "GOOGLE_REDIRECT_URI=$GOOGLE_REDIRECT_URI" >> .env
-    - echo "SAPIENT_FRONTEND_URL=$SAPIENT_FRONTEND_URL" >> .env
-    - echo "SAPIENT_N8N_EMAIL_WEBHOOK=${SAPIENT_N8N_EMAIL_WEBHOOK:-http://n8n:5678/webhook/email-event}" >> .env
-    - echo "TRAEFIK_CERT_RESOLVER=${TRAEFIK_CERT_RESOLVER:-myresolver}" >> .env
-    - echo "VITE_API_BASE_URL=$VITE_API_BASE_URL" >> .env
-    - docker builder prune -af --filter "until=1h" || true
-    - docker compose -p sapient-ai config -q
-    - docker compose -p sapient-ai down --remove-orphans || true
-    - docker compose -p sapient-ai up -d --build --remove-orphans
+deploy:
+  before_script:
     - |
-      for attempt in $(seq 1 90); do
-        status="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}starting{{end}}' sapient-api 2>/dev/null || true)"
-        if [ "$status" = "healthy" ]; then break; fi
-        sleep 2
-      done
-    - |
-      if ! docker inspect --format '{{.State.Health.Status}}' sapient-api | grep -qx healthy; then
-        docker ps -a --filter name=sapient
-        docker logs --tail 120 sapient-api
-        exit 1
+      set -euo pipefail
+      APP_DIR="${FLUID_APPS_ROOT}/${FLUID_STACK}"
+      mkdir -p "${APP_DIR}"
+      MONGO_PASS=""
+      if [ -f "${APP_DIR}/.env" ]; then
+        MONGO_PASS="$(grep -E '^MONGODB_PASSWORD=' "${APP_DIR}/.env" | head -n1 | cut -d= -f2- || true)"
       fi
-    - docker exec sapient-api curl -fsS http://127.0.0.1:8000/health
+      if [ -z "${MONGO_PASS}" ]; then
+        MONGO_PASS="$(openssl rand -hex 24)"
+      fi
+      cat > .env <<EOF
+      NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
+      JWT_SECRET=${JWT_SECRET:-}
+      SAPIENT_ADMIN_PASSWORD=${SAPIENT_ADMIN_PASSWORD:-}
+      GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET:-}
+      MONGODB_USER=sapient
+      MONGODB_PASSWORD=${MONGO_PASS}
+      MONGODB_DATABASE=sapient
+      WA_PHONE=${WA_PHONE:-}
+      EOF
+      chmod 600 .env
+
+fluid:
+  after_script:
     - |
-      if [ -n "${N8N_CONTAINER_NAME:-}" ] && docker ps --format '{{.Names}}' | grep -qx "$N8N_CONTAINER_NAME"; then
-        echo "Importing sapient-ai ingestion workflow into $N8N_CONTAINER_NAME..."
-        docker exec "$N8N_CONTAINER_NAME" sh -c 'rm -rf /tmp/sapient-ai-workflows && mkdir -p /tmp/sapient-ai-workflows'
+      set -euo pipefail
+      if docker ps --format '{{.Names}}' | grep -qx 'n8n'; then
+        echo "Importing sapient-ai workflows into shared Fluid n8n..."
+        docker exec n8n sh -c 'rm -rf /tmp/sapient-ai-workflows && mkdir -p /tmp/sapient-ai-workflows'
         for wf_file in backend/n8n/workflows/import/sapient-ai-*.json; do
-          docker cp "$wf_file" "$N8N_CONTAINER_NAME:/tmp/sapient-ai-workflows/"
+          [ -f "$wf_file" ] && docker cp "$wf_file" "n8n:/tmp/sapient-ai-workflows/"
         done
-        docker exec "$N8N_CONTAINER_NAME" n8n import:workflow --input=/tmp/sapient-ai-workflows --separate || true
-        docker exec "$N8N_CONTAINER_NAME" n8n update:workflow --id=sapientAiPipeline01 --active=true || true
-        docker exec "$N8N_CONTAINER_NAME" n8n publish:workflow --id=sapientAiPipeline01 || true
-        docker restart "$N8N_CONTAINER_NAME" || true
+        docker exec n8n n8n import:workflow --input=/tmp/sapient-ai-workflows --separate || true
+        docker exec n8n n8n update:workflow --id=sapientAiPipeline01 --active=true || true
+        docker exec n8n n8n publish:workflow --id=sapientAiPipeline01 || true
       fi
-    - docker logs --tail 25 sapient-api
-    - docker image prune -f || true

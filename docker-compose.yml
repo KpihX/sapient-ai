@@ -1,29 +1,9 @@
-name: sapient-ai
+name: fluid-sapient
 
-# Production topology. Public traffic enters through the external Traefik
-# `proxy` network; nothing is published on the host except in the local
-# override file. All hostnames and credentials are environment-driven.
+# Production topology — uses shared Fluid MongoDB (TLS) and shared Fluid n8n on `proxy`.
 services:
-  mongo:
-    image: mongo:7
-    container_name: sapient-mongo
-    restart: unless-stopped
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      MONGO_INITDB_DATABASE: ${MONGODB_DATABASE:-nextgen}
-    volumes:
-      - mongo_data:/data/db
-    healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --eval \"db.adminCommand('ping').ok\" | grep 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    networks:
-      - sapient
-
   api:
+    image: ${CI_REGISTRY_IMAGE:-registry.gitlab.com/kpihx-labs/sapient-ai}/backend:latest
     build:
       context: ./backend
     container_name: sapient-api
@@ -32,28 +12,24 @@ services:
       - path: .env
         required: false
     environment:
-      MONGODB_URI: mongodb://mongo:27017
-      MONGODB_DATABASE: ${MONGODB_DATABASE:-nextgen}
+      MONGODB_URI: mongodb://${MONGODB_USER:-sapient}:${MONGODB_PASSWORD}@mongo:27017/${MONGODB_DATABASE:-sapient}?authSource=${MONGODB_DATABASE:-sapient}&tls=true&tlsAllowInvalidCertificates=true
+      MONGODB_DATABASE: ${MONGODB_DATABASE:-sapient}
       SAPIENT_CONFIG_FILE: /app/config.jsonc
       SAPIENT_WA_URL: http://wa-bridge:3001
-      SAPIENT_AUTO_SEED: ${SAPIENT_AUTO_SEED:-true}
+      SAPIENT_AUTO_SEED: "true"
       JWT_SECRET: ${JWT_SECRET:-}
       SAPIENT_ADMIN_PASSWORD: ${SAPIENT_ADMIN_PASSWORD:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
-      SAPIENT_FRONTEND_URL: ${SAPIENT_FRONTEND_URL:-}
-      SAPIENT_N8N_EMAIL_WEBHOOK: ${SAPIENT_N8N_EMAIL_WEBHOOK:-http://n8n:5678/webhook/email-event}
-      GMAIL_POLL_SECONDS: ${GMAIL_POLL_SECONDS:-12}
+      GOOGLE_REDIRECT_URI: https://sapient-api.kpihx-labs.com/auth/google/callback
+      SAPIENT_FRONTEND_URL: https://sapient-ai.kpihx-labs.com
+      SAPIENT_N8N_EMAIL_WEBHOOK: http://n8n:5678/webhook/email-event
+      GMAIL_POLL_SECONDS: "12"
       NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
-      NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}
-      NVIDIA_MODEL: ${NVIDIA_MODEL:-nvidia/nemotron-nano-9b-v2}
+      NVIDIA_BASE_URL: https://integrate.api.nvidia.com/v1
+      NVIDIA_MODEL: nvidia/nemotron-nano-9b-v2
     volumes:
-      - ./backend/config.jsonc:/app/config.jsonc:ro
       - wa_session:/app/wa-state
-    depends_on:
-      mongo:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
       interval: 10s
@@ -63,15 +39,11 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
-      - "traefik.http.routers.sapient.rule=Host(`${SAPIENT_API_HOST:-sapient-api.localhost}`)"
+      - "traefik.http.routers.sapient.rule=Host(`sapient-api.kpihx-labs.com`)"
       - "traefik.http.routers.sapient.entrypoints=websecure"
       - "traefik.http.routers.sapient.tls=true"
-      - "traefik.http.routers.sapient.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-myresolver}"
+      - "traefik.http.routers.sapient.tls.certresolver=myresolver"
       - "traefik.http.routers.sapient.middlewares=sapient-headers"
-      - "traefik.http.routers.sapient-fallback.rule=Host(`${SAPIENT_API_HOST_FALLBACK:-sapient-api.homelab}`)"
-      - "traefik.http.routers.sapient-fallback.entrypoints=websecure"
-      - "traefik.http.routers.sapient-fallback.tls=true"
-      - "traefik.http.routers.sapient-fallback.middlewares=sapient-headers"
       - "traefik.http.services.sapient.loadbalancer.server.port=8000"
       - "traefik.http.middlewares.sapient-headers.headers.browserxssfilter=true"
       - "traefik.http.middlewares.sapient-headers.headers.contenttypenosniff=true"
@@ -86,6 +58,7 @@ services:
           - api
 
   wa-bridge:
+    image: ${CI_REGISTRY_IMAGE:-registry.gitlab.com/kpihx-labs/sapient-ai}/backend:latest
     build:
       context: ./backend
     container_name: sapient-wa-bridge
@@ -96,7 +69,7 @@ services:
         required: false
     environment:
       SAPIENT_API_URL: http://api:8000
-      SAPIENT_WA_WEBHOOK: ${SAPIENT_WA_WEBHOOK:-http://n8n:5678/webhook/wa-event}
+      SAPIENT_WA_WEBHOOK: http://n8n:5678/webhook/wa-event
       WA_AUTH_PATH: /app/wa-state
       WA_BRIDGE_PORT: "3001"
       WA_PHONE: ${WA_PHONE:-}
@@ -116,25 +89,26 @@ services:
       - proxy
 
   frontend:
+    image: ${CI_REGISTRY_IMAGE:-registry.gitlab.com/kpihx-labs/sapient-ai}/frontend:latest
     build:
       context: ./frontend
       args:
-        VITE_USE_REAL_API: ${VITE_USE_REAL_API:-true}
-        VITE_DEBUG_LIVE_EVENTS: ${VITE_DEBUG_LIVE_EVENTS:-false}
-        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
-        VITE_DASHBOARD_ROLE: ${VITE_DASHBOARD_ROLE:-teacher}
-        VITE_DASHBOARD_STAFF_ID: ${VITE_DASHBOARD_STAFF_ID:-staff_1}
-        VITE_REFRESH_INTERVAL_MS: ${VITE_REFRESH_INTERVAL_MS:-4000}
-        VITE_DEMO_CALENDAR_WEEK_START: ${VITE_DEMO_CALENDAR_WEEK_START:-2026-03-16}
+        VITE_USE_REAL_API: "true"
+        VITE_DEBUG_LIVE_EVENTS: "false"
+        VITE_API_BASE_URL: https://sapient-api.kpihx-labs.com
+        VITE_DASHBOARD_ROLE: teacher
+        VITE_DASHBOARD_STAFF_ID: staff_1
+        VITE_REFRESH_INTERVAL_MS: "4000"
+        VITE_DEMO_CALENDAR_WEEK_START: "2026-03-16"
     container_name: sapient-frontend
     restart: unless-stopped
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
-      - "traefik.http.routers.sapient-frontend.rule=Host(`${SAPIENT_FRONTEND_HOST:-sapient.localhost}`)"
+      - "traefik.http.routers.sapient-frontend.rule=Host(`sapient-ai.kpihx-labs.com`)"
       - "traefik.http.routers.sapient-frontend.entrypoints=websecure"
       - "traefik.http.routers.sapient-frontend.tls=true"
-      - "traefik.http.routers.sapient-frontend.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-myresolver}"
+      - "traefik.http.routers.sapient-frontend.tls.certresolver=myresolver"
       - "traefik.http.services.sapient-frontend.loadbalancer.server.port=80"
     depends_on:
       api:
@@ -143,7 +117,6 @@ services:
       - proxy
 
 volumes:
-  mongo_data:
   wa_session:
 
 networks:
