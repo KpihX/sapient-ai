@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutGrid,
@@ -18,6 +18,14 @@ export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDrawerOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen]);
 
   const navItems = [
     { to: '/', icon: LayoutGrid, label: 'Home' },
@@ -39,23 +47,25 @@ export default function Layout() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      <nav className="bg-surface border-b-[0.5px] border-border-strong flex items-center px-6 h-[52px] sticky top-0 z-10">
+      <nav className="bg-surface border-b-[0.5px] border-border-strong flex items-center px-6 h-[52px] sticky top-0 z-10 sapient-navbar">
         <div className="flex items-center gap-3 mr-8 shrink-0">
-          <img
-            src="/sapient-ai-logo.png"
-            alt="Sapient-AI"
-            className="h-8 w-8 rounded-[10px] object-contain"
-          />
-          <span className="font-display text-[20px] text-text-main tracking-[-0.3px]">Sapient-AI</span>
+          <a href="/" className="flex items-center gap-3" aria-label="Sapient-AI home">
+            <img
+              src="/sapient-ai-logo.png"
+              alt="Sapient-AI"
+              className="h-8 w-8 rounded-[4px] object-contain"
+            />
+            <span className="font-display text-[20px] text-text-main tracking-[-0.3px]">Sapient-AI</span>
+          </a>
         </div>
 
-        <div className="flex gap-[2px] flex-1">
+        <div className="flex gap-[2px] flex-1 sapient-desktop-nav">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               className={({ isActive }) =>
-                `px-[14px] py-[6px] rounded-lg text-[13px] font-medium flex items-center gap-[6px] transition-colors duration-150 ${
+                `px-[14px] py-[6px] rounded-[4px] text-[13px] font-medium flex items-center gap-[6px] transition-colors duration-150 ${
                   isActive
                     ? 'bg-bg text-text-main font-semibold'
                     : 'text-text-2 hover:bg-bg hover:text-text-main'
@@ -70,16 +80,29 @@ export default function Layout() {
 
         <div className="flex items-center gap-[10px] ml-auto relative">
           <ThemeToggle />
-          <span className="text-[11px] px-[9px] py-[3px] rounded-full bg-brand-teal-bg text-brand-teal-text font-medium capitalize">
+          <span className="text-[11px] px-[9px] py-[3px] rounded-full bg-brand-teal-bg text-brand-teal-text font-medium capitalize sapient-role">
             {user?.role || 'guest'}
           </span>
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
-            className="w-[30px] h-[30px] rounded-full bg-brand-purple-bg text-brand-purple-text text-[12px] font-semibold flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity"
+            className="w-[30px] h-[30px] rounded-[4px] bg-brand-purple-bg text-brand-purple-text text-[12px] font-semibold flex items-center justify-center cursor-pointer hover:opacity-80 transition-opacity sapient-user-menu"
             aria-label="User menu"
           >
             {initials}
+          </button>
+          <button
+            type="button"
+            className="sapient-drawer-toggle"
+            aria-label={drawerOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={drawerOpen}
+            onClick={() => setDrawerOpen((open) => !open)}
+          >
+            {drawerOpen ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            )}
           </button>
           {menuOpen && (
             <div className="absolute right-0 top-[38px] w-[230px] bg-surface border-[0.5px] border-border-strong rounded-xl shadow-card z-30 p-2">
@@ -122,6 +145,53 @@ export default function Layout() {
       <div className="pb-4 text-center text-[10.5px] uppercase tracking-[0.22em] text-text-3">
         lightweight by design
       </div>
+      <div
+        className="sapient-drawer-backdrop"
+        data-open={String(drawerOpen)}
+        onClick={() => setDrawerOpen(false)}
+      />
+      <aside
+        className="sapient-drawer"
+        data-open={String(drawerOpen)}
+        aria-label="Mobile navigation"
+      >
+        <div className="sapient-drawer-head">
+          <a href="/" onClick={() => setDrawerOpen(false)} className="font-display text-[16px] text-text-main">Sapient-AI</a>
+          <button
+            type="button"
+            className="sapient-drawer-close"
+            aria-label="Close navigation"
+            onClick={() => setDrawerOpen(false)}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </button>
+        </div>
+        <nav className="sapient-drawer-nav">
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              onClick={() => setDrawerOpen(false)}
+              className={({ isActive }) =>
+                `sapient-drawer-link${isActive ? ' active' : ''}`
+              }
+            >
+              <item.icon className="w-[15px] h-[15px] shrink-0" strokeWidth={1.5} />
+              <span>{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+        {user && (
+          <button
+            type="button"
+            className="sapient-drawer-link sapient-drawer-logout"
+            onClick={handleLogout}
+          >
+            <LogOut className="w-[15px] h-[15px] shrink-0" strokeWidth={1.5} />
+            <span>Log out</span>
+          </button>
+        )}
+      </aside>
       <LiveEventToast />
       <SchedulePatchDialog />
       <LiveDebugPanel />
