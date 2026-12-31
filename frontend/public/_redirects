@@ -1,0 +1,3 @@
+# Cloudflare Pages SPA fallback: all client-side routes (including /demo)
+# resolve to the Vite entry point with HTTP 200.
+/*    /index.html   200

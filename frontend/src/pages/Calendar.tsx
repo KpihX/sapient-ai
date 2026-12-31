@@ -182,7 +182,9 @@ export default function Calendar() {
           <div className="flex items-center gap-3">
             <span className="text-[14px] font-medium text-text-main">Add event</span>
             <button
+              data-demo-write="true"
               onClick={() => setIsModalOpen(true)}
+              aria-label="Add event"
               className="w-7 h-7 rounded-full border-[1.5px] border-text-main flex items-center justify-center text-text-main hover:bg-surface2 transition-colors"
             >
               <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -248,6 +250,7 @@ export default function Calendar() {
                   .map((event) => (
                     <div
                       key={event.id}
+                      data-demo-interactive="true"
                       onClick={() => setSelectedEvent(event)}
                       className={`absolute left-2 right-2 rounded-md border-l-4 p-2 overflow-hidden transition-transform hover:scale-[1.02] cursor-pointer flex flex-col ${getEventColorClass(event)}`}
                       style={getEventStyle(event)}
@@ -397,7 +400,11 @@ export default function Calendar() {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="px-4 py-2 rounded-lg text-[13px] font-semibold text-on-brand bg-brand-teal hover:bg-brand-teal-hover transition-colors">
+                <button
+                  type="submit"
+                  data-demo-write="true"
+                  className="px-4 py-2 rounded-lg text-[13px] font-semibold text-on-brand bg-brand-teal hover:bg-brand-teal-hover transition-colors"
+                >
                   Add Event
                 </button>
               </div>

@@ -4,6 +4,7 @@ import { DashboardFeedItem } from '../types/api';
 import {
   DEFAULT_DASHBOARD_ROLE,
   DEFAULT_DASHBOARD_STAFF_ID,
+  isDemoMode,
   REFRESH_INTERVAL_MS,
   USE_REAL_API,
 } from '../config/runtime';
@@ -52,6 +53,7 @@ export function TasksProvider({ children }: { children: React.ReactNode }) {
       }
     };
     fetchTasks();
+    if (isDemoMode()) return;
     const interval = setInterval(fetchTasks, REFRESH_INTERVAL_MS);
     return () => clearInterval(interval);
   }, []);

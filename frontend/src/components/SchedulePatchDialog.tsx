@@ -159,6 +159,7 @@ export default function SchedulePatchDialog() {
 
         <div className="px-6 py-4 border-t border-border-light flex items-center justify-between bg-surface2">
           <button
+            data-demo-write="true"
             onClick={dismissSuggestion}
             className="px-4 py-2.5 rounded-xl text-[13px] font-semibold text-text-2 hover:text-text-main transition-colors"
           >
@@ -166,6 +167,7 @@ export default function SchedulePatchDialog() {
           </button>
           <div className="flex items-center gap-2">
             <button
+              data-demo-write="true"
               onClick={() => void handleValidate()}
               disabled={saving}
               className="px-4 py-2.5 rounded-xl text-[13px] font-semibold text-on-brand bg-overlay-amber-border hover:bg-overlay-amber-hover transition-colors disabled:opacity-60"

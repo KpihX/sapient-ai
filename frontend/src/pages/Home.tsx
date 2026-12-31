@@ -6,6 +6,7 @@ import { useTasks } from '../contexts/TasksContext';
 import {
   DEFAULT_DASHBOARD_ROLE,
   DEFAULT_DASHBOARD_STAFF_ID,
+  isDemoMode,
   REFRESH_INTERVAL_MS,
   USE_REAL_API,
 } from '../config/runtime';
@@ -88,6 +89,7 @@ export default function Home() {
     };
     
     fetchData();
+    if (isDemoMode()) return;
     const interval = setInterval(fetchData, REFRESH_INTERVAL_MS);
     return () => clearInterval(interval);
   }, []);
@@ -101,8 +103,9 @@ export default function Home() {
     if (item.sender_label?.toLowerCase().includes('parent')) tagClass = "bg-brand-amber-bg text-brand-amber-text";
 
     return (
-      <div 
-        key={item.id} 
+      <div
+        key={item.id}
+        data-demo-write="true"
         onClick={() => toggleTaskDone(item.id)}
         className={`flex items-start gap-[10px] p-[9px_10px] rounded-[10px] mb-[5px] border-[0.5px] cursor-pointer transition-colors duration-150 ${
           isUrgent 
@@ -273,7 +276,8 @@ export default function Home() {
         <div className="bg-surface rounded-xl border-[0.5px] border-border-light p-4 px-[18px] shadow-card flex-1 flex flex-col">
           <div className="flex items-center justify-between mb-3">
             <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">Schedule</div>
-            <div 
+            <div
+              data-demo-interactive="true"
               onClick={() =>
                 navigate(
                   '/calendar',
@@ -373,7 +377,8 @@ export default function Home() {
           <div className="flex items-center justify-between mb-[14px]">
             <div className="flex items-center gap-3">
               <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-text-3">To-do</div>
-              <div 
+              <div
+                data-demo-interactive="true"
                 onClick={() => navigate('/tasks')}
                 className="text-[11px] font-medium text-text-3 hover:text-text-main cursor-pointer transition-colors"
               >
@@ -402,7 +407,10 @@ export default function Home() {
           </div>
 
           {!USE_REAL_API && (
-            <div className="flex items-center gap-2 p-[8px_10px] rounded-[10px] border-[0.5px] border-dashed border-border-strong text-text-3 text-[13px] cursor-pointer transition-colors duration-150 mt-[6px] hover:bg-bg hover:text-text-2">
+            <div
+              data-demo-write="true"
+              className="flex items-center gap-2 p-[8px_10px] rounded-[10px] border-[0.5px] border-dashed border-border-strong text-text-3 text-[13px] cursor-pointer transition-colors duration-150 mt-[6px] hover:bg-bg hover:text-text-2"
+            >
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <line x1="7" y1="2" x2="7" y2="12"/><line x1="2" y1="7" x2="12" y2="7"/>
               </svg>
@@ -564,7 +572,8 @@ export default function Home() {
             );
           })}
           
-          <div 
+          <div
+            data-demo-interactive="true"
             onClick={() => navigate('/inbox')}
             className="text-center text-[12px] text-text-3 pt-2 cursor-pointer transition-colors duration-150 hover:text-text-main"
           >

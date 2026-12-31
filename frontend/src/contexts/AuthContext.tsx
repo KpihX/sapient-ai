@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { USE_REAL_API } from '../config/runtime';
+import { DEMO_USER } from '../data/demo';
 import { getMe, login as loginRequest } from '../services/api';
 import { UserProfile } from '../types/api';
 import { getToken, setToken } from '../services/auth';
@@ -76,6 +77,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refresh,
   ]);
 
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/** Static identity for the public read-only /demo surface — never calls the API. */
+export function DemoAuthProvider({ children }: { children: React.ReactNode }) {
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user: DEMO_USER,
+      loading: false,
+      login: async () => {
+        window.location.assign('/login');
+      },
+      logout: () => {
+        window.location.assign('/login');
+      },
+      refresh: async () => {},
+    }),
+    []
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

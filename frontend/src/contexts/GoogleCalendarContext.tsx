@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { isDemoMode } from '../config/runtime';
 import { getGoogleCalendar } from '../services/api';
 import { GoogleCalendarEvent } from '../types/api';
 
@@ -26,6 +27,7 @@ export function GoogleCalendarProvider({ children }: { children: React.ReactNode
 
   useEffect(() => {
     void refresh();
+    if (isDemoMode()) return;
     const interval = window.setInterval(() => void refresh(), 5 * 60 * 1000);
     return () => window.clearInterval(interval);
   }, [refresh]);

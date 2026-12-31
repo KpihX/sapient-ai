@@ -101,8 +101,9 @@ export default function Tasks() {
   const renderTask = (item: DashboardFeedItem, isUrgent = false) => {
     const isDone = doneTasks.has(item.id);
     return (
-      <div 
-        key={item.id} 
+      <div
+        key={item.id}
+        data-demo-write="true"
         onClick={() => toggleTaskDone(item.id)}
         className="flex items-start gap-3 mb-3 cursor-pointer group"
       >
@@ -224,7 +225,8 @@ export default function Tasks() {
           {/* Add Task */}
           <div className="bg-card-blue rounded-xl p-5 shadow-sm text-white">
             <div className="text-[14px] font-bold uppercase tracking-wider mb-3">Add Task</div>
-            <button 
+            <button
+              data-demo-write="true"
               onClick={() => setIsModalOpen(true)}
               className="w-full bg-white/20 hover:bg-white/30 transition-colors rounded-lg py-2 text-[13px] font-semibold border border-white/30 flex items-center justify-center gap-2"
             >
@@ -241,8 +243,9 @@ export default function Tasks() {
             <div className="flex flex-col gap-1">
               {urgentTasks.length > 0 ? (
                 urgentTasks.map(item => (
-                  <div 
-                    key={item.id} 
+                  <div
+                    key={item.id}
+                    data-demo-write="true"
                     onClick={() => toggleTaskDone(item.id)}
                     className="flex items-start gap-3 mb-2 cursor-pointer group"
                   >

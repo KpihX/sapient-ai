@@ -8,10 +8,26 @@ import {
   UserProfile,
   WhatsAppStatus,
 } from '../types/api';
-import { USE_REAL_API } from '../config/runtime';
+import { isDemoMode, USE_REAL_API } from '../config/runtime';
+import {
+  DEMO_BRIEF,
+  DEMO_EVENT_DETAILS,
+  DEMO_FEED,
+  DEMO_GOOGLE_EVENTS,
+  DEMO_GOOGLE_STATUS,
+  DEMO_USER as DEMO_USER_FALLBACK,
+  DEMO_WHATSAPP_STATUS,
+} from '../data/demo';
 import { apiFetch, apiJson } from './auth';
 
 export { USE_REAL_API };
+
+/** Demo visitors are read-only: any attempted write cleanly returns to Sign in. */
+export function guardDemoWrite(): void {
+  if (!isDemoMode()) return;
+  window.location.assign('/login');
+  throw new Error('Demo mode is read-only. Sign in to make changes.');
+}
 
 // --- MOCK DATA ---
 const MOCK_BRIEF: DashboardBrief = {
@@ -274,20 +290,32 @@ const MOCK_DETAILS: Record<string, EventDetail> = {
 // --- API METHODS ---
 
 export async function getDashboardBrief(role: string, staffId: string): Promise<DashboardBrief> {
+  if (isDemoMode()) return DEMO_BRIEF;
   if (!USE_REAL_API) return MOCK_BRIEF;
-  
+
   const res = await apiFetch(`/dashboard/brief?role=${role}&staff_id=${staffId}`);
   if (!res.ok) throw new Error('Failed to fetch brief');
   return res.json();
 }
 
 export async function getDashboardFeed(
-  role: string, 
-  staffId: string, 
-  categories?: string, 
-  action_required?: boolean, 
+  role: string,
+  staffId: string,
+  categories?: string,
+  action_required?: boolean,
   limit = 20
 ): Promise<DashboardFeedResponse> {
+  if (isDemoMode()) {
+    let items = [...DEMO_FEED];
+    if (action_required !== undefined) {
+      items = items.filter((item) => item.action_required === action_required);
+    }
+    if (categories) {
+      const cats = categories.split(',');
+      items = items.filter((item) => cats.includes(item.category));
+    }
+    return { items: items.slice(0, limit) };
+  }
   if (!USE_REAL_API) {
     let items = [...MOCK_FEED];
     if (action_required !== undefined) {
@@ -310,6 +338,10 @@ export async function getDashboardFeed(
 }
 
 export async function getEventDetail(id: string): Promise<EventDetail> {
+  if (isDemoMode()) {
+    if (DEMO_EVENT_DETAILS[id]) return DEMO_EVENT_DETAILS[id];
+    throw new Error('Event not found in demo data');
+  }
   if (!USE_REAL_API) {
     if (MOCK_DETAILS[id]) return MOCK_DETAILS[id];
     throw new Error('Event not found in mock data');
@@ -321,6 +353,7 @@ export async function getEventDetail(id: string): Promise<EventDetail> {
 }
 
 export async function postEventAction(id: string, action: string, actorId: string, note?: string): Promise<any> {
+  guardDemoWrite();
   if (!USE_REAL_API) {
     return { success: true, event_id: id, action, new_status: action };
   }
@@ -336,6 +369,7 @@ export async function postEventAction(id: string, action: string, actorId: strin
 // --- Identity, members and integrations ------------------------------------
 
 export async function login(loginName: string, password: string): Promise<LoginResponse> {
+  guardDemoWrite();
   return apiJson<LoginResponse>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ login: loginName, password }),
@@ -343,6 +377,7 @@ export async function login(loginName: string, password: string): Promise<LoginR
 }
 
 export async function getMe(): Promise<UserProfile> {
+  if (isDemoMode()) return DEMO_USER_FALLBACK;
   return apiJson<UserProfile>('/api/auth/me');
 }
 
@@ -351,6 +386,7 @@ export async function updateProfile(payload: {
   last_name: string;
   birth_date: string;
 }): Promise<UserProfile> {
+  guardDemoWrite();
   return apiJson<UserProfile>('/api/me/profile', {
     method: 'PATCH',
     body: JSON.stringify(payload),
@@ -358,6 +394,7 @@ export async function updateProfile(payload: {
 }
 
 export async function changePassword(current_password: string, new_password: string): Promise<void> {
+  guardDemoWrite();
   await apiJson('/api/me/password', {
     method: 'POST',
     body: JSON.stringify({ current_password, new_password }),
@@ -365,6 +402,7 @@ export async function changePassword(current_password: string, new_password: str
 }
 
 export async function listMembers(): Promise<UserProfile[]> {
+  if (isDemoMode()) return [DEMO_USER_FALLBACK];
   return apiJson<UserProfile[]>('/api/admin/users');
 }
 
@@ -373,6 +411,7 @@ export async function createMember(payload: {
   password: string;
   role: string;
 }): Promise<UserProfile> {
+  guardDemoWrite();
   return apiJson<UserProfile>('/api/admin/users', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -380,38 +419,47 @@ export async function createMember(payload: {
 }
 
 export async function deleteMember(loginName: string): Promise<void> {
+  guardDemoWrite();
   await apiJson(`/api/admin/users/${encodeURIComponent(loginName)}`, { method: 'DELETE' });
 }
 
 export async function getWhatsappStatus(): Promise<WhatsAppStatus> {
+  if (isDemoMode()) return DEMO_WHATSAPP_STATUS;
   return apiJson<WhatsAppStatus>('/api/me/whatsapp/status');
 }
 
 export async function connectWhatsapp(): Promise<WhatsAppStatus> {
+  guardDemoWrite();
   return apiJson<WhatsAppStatus>('/api/me/whatsapp/connect', { method: 'POST' });
 }
 
 export async function getWhatsappQr(): Promise<{ qr: string | null }> {
+  if (isDemoMode()) return { qr: null };
   return apiJson<{ qr: string | null }>('/api/me/whatsapp/qr');
 }
 
 export async function disconnectWhatsapp(): Promise<WhatsAppStatus> {
+  guardDemoWrite();
   return apiJson<WhatsAppStatus>('/api/me/whatsapp/disconnect', { method: 'POST' });
 }
 
 export async function getGoogleStatus(): Promise<GoogleStatus> {
+  if (isDemoMode()) return DEMO_GOOGLE_STATUS;
   return apiJson<GoogleStatus>('/api/me/google/status');
 }
 
 export async function getGoogleAuthUrl(): Promise<{ url: string }> {
+  guardDemoWrite();
   return apiJson<{ url: string }>('/api/me/google/auth-url');
 }
 
 export async function disconnectGoogle(): Promise<void> {
+  guardDemoWrite();
   await apiJson('/api/me/google/disconnect', { method: 'POST' });
 }
 
 export async function getGoogleCalendar(): Promise<{ connected: boolean; items: GoogleCalendarEvent[] }> {
+  if (isDemoMode()) return { connected: false, items: DEMO_GOOGLE_EVENTS };
   return apiJson<{ connected: boolean; items: GoogleCalendarEvent[] }>('/api/me/google/calendar');
 }
 
@@ -423,6 +471,7 @@ export async function createGoogleEvent(payload: {
   location?: string;
   description?: string;
 }): Promise<{ success: boolean; skipped?: boolean; id?: string; html_link?: string; title?: string }> {
+  guardDemoWrite();
   return apiJson('/api/me/google/calendar/events', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -431,9 +480,11 @@ export async function createGoogleEvent(payload: {
 
 // Demo reset/seed are scoped to the authenticated user by the backend.
 export async function resetDemo(): Promise<any> {
+  guardDemoWrite();
   return apiJson('/demo/reset', { method: 'POST' });
 }
 
 export async function seedDemo(): Promise<any> {
+  guardDemoWrite();
   return apiJson('/demo/seed', { method: 'POST' });
 }

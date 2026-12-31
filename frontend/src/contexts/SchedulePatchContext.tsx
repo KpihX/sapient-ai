@@ -3,9 +3,11 @@ import {
   DEBUG_LIVE_EVENTS,
   DEFAULT_DASHBOARD_ROLE,
   DEFAULT_DASHBOARD_STAFF_ID,
+  isDemoMode,
   REFRESH_INTERVAL_MS,
   USE_REAL_API,
 } from '../config/runtime';
+import { DEMO_APPLIED_PATCHES } from '../data/demo';
 import { getDashboardFeed, getEventDetail } from '../services/api';
 import { CalendarPatch, EventDetail } from '../types/api';
 
@@ -110,7 +112,9 @@ const debugLiveEvents = (...args: unknown[]) => {
 
 export function SchedulePatchProvider({ children }: { children: React.ReactNode }) {
   const [currentSuggestion, setCurrentSuggestion] = useState<SuggestedCalendarPatch | null>(null);
-  const [appliedPatches, setAppliedPatches] = useState<AppliedCalendarPatch[]>(() => readArrayFromStorage(APPLIED_PATCHES_STORAGE_KEY));
+  const [appliedPatches, setAppliedPatches] = useState<AppliedCalendarPatch[]>(() =>
+    isDemoMode() ? DEMO_APPLIED_PATCHES : readArrayFromStorage(APPLIED_PATCHES_STORAGE_KEY)
+  );
   const [dismissedSignatures, setDismissedSignatures] = useState<string[]>(() => readArrayFromStorage(DISMISSED_PATCHES_STORAGE_KEY));
   const [toastQueue, setToastQueue] = useState<LiveEventToast[]>([]);
   const [currentToast, setCurrentToast] = useState<LiveEventToast | null>(null);
@@ -155,15 +159,13 @@ export function SchedulePatchProvider({ children }: { children: React.ReactNode 
   }, []);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(APPLIED_PATCHES_STORAGE_KEY, JSON.stringify(appliedPatches));
-    }
+    if (isDemoMode() || typeof window === 'undefined') return;
+    window.localStorage.setItem(APPLIED_PATCHES_STORAGE_KEY, JSON.stringify(appliedPatches));
   }, [appliedPatches]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(DISMISSED_PATCHES_STORAGE_KEY, JSON.stringify(dismissedSignatures));
-    }
+    if (isDemoMode() || typeof window === 'undefined') return;
+    window.localStorage.setItem(DISMISSED_PATCHES_STORAGE_KEY, JSON.stringify(dismissedSignatures));
   }, [dismissedSignatures]);
 
   useEffect(() => {
@@ -199,7 +201,7 @@ export function SchedulePatchProvider({ children }: { children: React.ReactNode 
   }, [currentToast]);
 
   useEffect(() => {
-    if (!USE_REAL_API) return;
+    if (!USE_REAL_API || isDemoMode()) return;
 
     let cancelled = false;
 

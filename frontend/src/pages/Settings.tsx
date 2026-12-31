@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Check, ShieldCheck, Smartphone, Users, CalendarDays, Database, KeyRound } from 'lucide-react';
+import { isDemoMode } from '../config/runtime';
 import { useAuth } from '../contexts/AuthContext';
 import { useGoogleCalendar } from '../contexts/GoogleCalendarContext';
 import {
@@ -127,6 +128,7 @@ export default function Settings() {
       }
     };
     void poll();
+    if (isDemoMode()) return;
     const interval = window.setInterval(() => void poll(), 4000);
     return () => window.clearInterval(interval);
   }, [user?.login]);
@@ -312,7 +314,12 @@ export default function Settings() {
         <Card icon={<UserRoundIcon />} title="Profile" subtitle="Your personal details. Your login is fixed.">
           <form onSubmit={handleProfile} className="flex flex-col gap-3">
             <Field label="Login">
-              <input className={inputClass} value={user?.login || ''} disabled readOnly />
+              <input
+                className={inputClass}
+                value={user?.login || ''}
+                disabled={!isDemoMode()}
+                readOnly
+              />
             </Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="First name">
@@ -339,7 +346,7 @@ export default function Settings() {
               />
             </Field>
             <div>
-              <button type="submit" className={primaryButton} disabled={busy}>
+              <button type="submit" data-demo-write="true" className={primaryButton} disabled={busy}>
                 Save profile
               </button>
             </div>
@@ -367,7 +374,7 @@ export default function Settings() {
               />
             </Field>
             <div>
-              <button type="submit" className={primaryButton} disabled={busy}>
+              <button type="submit" data-demo-write="true" className={primaryButton} disabled={busy}>
                 Change password
               </button>
             </div>
@@ -390,10 +397,10 @@ export default function Settings() {
             <p className="text-[11.5px] text-brand-red-text mb-3">{waStatus.lastError}</p>
           )}
           <div className="flex gap-2">
-            <button type="button" className={primaryButton} onClick={handleWaConnect}>
+            <button type="button" data-demo-write="true" className={primaryButton} onClick={handleWaConnect}>
               Connect / refresh QR
             </button>
-            <button type="button" className={secondaryButton} onClick={handleWaDisconnect}>
+            <button type="button" data-demo-write="true" className={secondaryButton} onClick={handleWaDisconnect}>
               Disconnect
             </button>
           </div>
@@ -407,10 +414,10 @@ export default function Settings() {
                 <span className="truncate">{googleStatus.email || 'Google account connected'}</span>
               </div>
               <div className="flex gap-2">
-                <button type="button" className={secondaryButton} onClick={handleCalendarCheck}>
+                <button type="button" data-demo-write="true" className={secondaryButton} onClick={handleCalendarCheck}>
                   Create test calendar event
                 </button>
-                <button type="button" className={secondaryButton} onClick={handleGoogleDisconnect}>
+                <button type="button" data-demo-write="true" className={secondaryButton} onClick={handleGoogleDisconnect}>
                   Disconnect
                 </button>
               </div>
@@ -425,7 +432,7 @@ export default function Settings() {
               <div>
                 <button
                   type="button"
-                  className={primaryButton}
+                  data-demo-write="true" className={primaryButton}
                   onClick={handleGoogleConnect}
                   disabled={googleStatus?.configured === false}
                 >
@@ -438,10 +445,10 @@ export default function Settings() {
 
         <Card icon={<Database className="w-4 h-4" />} title="Demo data" subtitle="Your own event feed, independent of other users.">
           <div className="flex gap-2">
-            <button type="button" className={primaryButton} onClick={() => void handleDemo(true)}>
+            <button type="button" data-demo-write="true" className={primaryButton} onClick={() => void handleDemo(true)}>
               Load demo data
             </button>
-            <button type="button" className={secondaryButton} onClick={() => void handleDemo(false)}>
+            <button type="button" data-demo-write="true" className={secondaryButton} onClick={() => void handleDemo(false)}>
               Reset demo
             </button>
           </div>
@@ -484,7 +491,7 @@ export default function Settings() {
                 <option value="admin">Admin</option>
               </select>
             </Field>
-            <button type="submit" className={primaryButton}>
+            <button type="submit" data-demo-write="true" className={primaryButton}>
               Add member
             </button>
           </form>
@@ -512,6 +519,7 @@ export default function Settings() {
                     <td className="py-2 text-right">
                       <button
                         type="button"
+                        data-demo-write="true"
                         onClick={() => void handleMemberDelete(member.login)}
                         disabled={member.login === 'admin' || member.login === user?.login}
                         className="text-[12px] text-brand-red-text hover:underline disabled:opacity-40 disabled:no-underline"

@@ -3,42 +3,20 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import Layout from './components/Layout';
 import Login from './components/Login';
+import { DemoModeProvider } from './components/DemoModeContext';
 import Home from './pages/Home';
 import Inbox from './pages/Inbox';
 import Tasks from './pages/Tasks';
 import Calendar from './pages/Calendar';
 import Settings from './pages/Settings';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AuthProvider, DemoAuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { GoogleCalendarProvider } from './contexts/GoogleCalendarContext';
 import { TasksProvider } from './contexts/TasksContext';
 import { SchedulePatchProvider } from './contexts/SchedulePatchContext';
-
-function AuthenticatedApp() {
-  return (
-    <TasksProvider>
-      <SchedulePatchProvider>
-        <GoogleCalendarProvider>
-          <BrowserRouter>
-            <Routes>
-              <Route path="/" element={<Layout />}>
-                <Route index element={<Home />} />
-                <Route path="inbox" element={<Inbox />} />
-                <Route path="tasks" element={<Tasks />} />
-                <Route path="calendar" element={<Calendar />} />
-                <Route path="settings" element={<Settings />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-              </Route>
-            </Routes>
-          </BrowserRouter>
-        </GoogleCalendarProvider>
-      </SchedulePatchProvider>
-    </TasksProvider>
-  );
-}
 
 function Gate() {
   const { user, loading, login } = useAuth();
@@ -50,15 +28,69 @@ function Gate() {
     );
   }
   if (!user) return <Login onLogin={login} />;
-  return <AuthenticatedApp />;
+  return (
+    <TasksProvider>
+      <SchedulePatchProvider>
+        <GoogleCalendarProvider>
+          <Outlet />
+        </GoogleCalendarProvider>
+      </SchedulePatchProvider>
+    </TasksProvider>
+  );
+}
+
+/** Explicit /login target for demo-mode redirects. */
+function LoginRoute() {
+  const { user, loading, login } = useAuth();
+  if (!loading && user) return <Navigate to="/" replace />;
+  return <Login onLogin={login} />;
+}
+
+/** Public read-only workspace: static school data, no auth or backend required. */
+function DemoApp() {
+  return (
+    <DemoAuthProvider>
+      <TasksProvider>
+        <SchedulePatchProvider>
+          <GoogleCalendarProvider>
+            <Outlet />
+          </GoogleCalendarProvider>
+        </SchedulePatchProvider>
+      </TasksProvider>
+    </DemoAuthProvider>
+  );
 }
 
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <Gate />
-      </AuthProvider>
+      <BrowserRouter>
+        <DemoModeProvider>
+          <Routes>
+            <Route path="/demo" element={<DemoApp />}>
+              <Route element={<Layout />}>
+                <Route index element={<Home />} />
+                <Route path="inbox" element={<Inbox />} />
+                <Route path="tasks" element={<Tasks />} />
+                <Route path="calendar" element={<Calendar />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="*" element={<Navigate to="/demo" replace />} />
+              </Route>
+            </Route>
+            <Route path="/login" element={<AuthProvider><LoginRoute /></AuthProvider>} />
+            <Route path="/" element={<AuthProvider><Gate /></AuthProvider>}>
+              <Route element={<Layout />}>
+                <Route index element={<Home />} />
+                <Route path="inbox" element={<Inbox />} />
+                <Route path="tasks" element={<Tasks />} />
+                <Route path="calendar" element={<Calendar />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Route>
+            </Route>
+          </Routes>
+        </DemoModeProvider>
+      </BrowserRouter>
     </ThemeProvider>
   );
 }

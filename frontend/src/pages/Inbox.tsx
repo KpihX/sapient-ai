@@ -5,6 +5,7 @@ import { DashboardFeedItem, EventDetail } from '../types/api';
 import {
   DEFAULT_DASHBOARD_ROLE,
   DEFAULT_DASHBOARD_STAFF_ID,
+  isDemoMode,
   REFRESH_INTERVAL_MS,
   USE_REAL_API,
 } from '../config/runtime';
@@ -43,6 +44,7 @@ export default function Inbox() {
       }
     };
     fetchFeed();
+    if (isDemoMode()) return;
     const interval = setInterval(fetchFeed, REFRESH_INTERVAL_MS);
     return () => clearInterval(interval);
   }, []);
@@ -354,8 +356,9 @@ export default function Inbox() {
                 }
 
                 return (
-                  <div 
+                  <div
                     key={item.id}
+                    data-demo-interactive="true"
                     onClick={() => handleSelectItem(item.id)}
                     className={`p-4 border-l-4 border-b-[0.5px] border-b-border-light cursor-pointer transition-colors ${borderClass} ${bgClass}`}
                   >
@@ -422,7 +425,8 @@ export default function Inbox() {
             {/* Bottom Action Bar */}
             <div className="p-4 bg-surface border-t-[0.5px] border-border-light flex gap-2 items-center flex-wrap">
               {canAddToCalendar && (
-                <button 
+                <button
+                  data-demo-write="true"
                   onClick={() => navigate('/calendar', { state: calendarNavigationState })}
                   className="px-4 py-2 rounded-lg text-[13px] font-semibold text-text-main border-[0.5px] border-border-strong hover:bg-surface2 transition-colors"
                 >
@@ -432,17 +436,19 @@ export default function Inbox() {
               <div className="flex-1 min-w-[20px]" />
               {!repliedMessages[selectedItem.id] && (
                 <>
-                  <button 
+                  <button
+                    data-demo-write="true"
                     onClick={() => setReplyMode('ai')}
                     className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors border-[0.5px] ${
-                      replyMode === 'ai' 
+                      replyMode === 'ai'
                         ? 'bg-brand-purple text-on-brand border-brand-purple' 
                         : 'text-text-main border-border-strong hover:bg-surface2'
                     }`}
                   >
                     AI Draft
                   </button>
-                  <button 
+                  <button
+                    data-demo-write="true"
                     onClick={() => setReplyMode('manual')}
                     className={`px-4 py-2 rounded-lg text-[13px] font-semibold transition-colors border-[0.5px] ${
                       replyMode === 'manual' 
@@ -454,7 +460,8 @@ export default function Inbox() {
                   </button>
                 </>
               )}
-              <button 
+              <button
+                data-demo-write="true"
                 onClick={() => handleAction('archive')}
                 className="px-4 py-2 rounded-lg text-[13px] font-semibold text-brand-red-text border-[0.5px] border-border-strong hover:bg-red-bg-hover transition-colors"
               >
@@ -512,17 +519,22 @@ export default function Inbox() {
 
           <div className="p-4 bg-surface border-t-[0.5px] border-border-light flex gap-2 justify-end">
             {replyMode === 'ai' && (
-              <button className="px-4 py-2 rounded-lg text-[13px] font-semibold text-text-main border-[0.5px] border-border-strong hover:bg-surface2 transition-colors">
+              <button
+                data-demo-write="true"
+                className="px-4 py-2 rounded-lg text-[13px] font-semibold text-text-main border-[0.5px] border-border-strong hover:bg-surface2 transition-colors"
+              >
                 Edit
               </button>
             )}
-            <button 
+            <button
+              data-demo-write="true"
               onClick={() => setReplyMode(null)}
               className="px-4 py-2 rounded-lg text-[13px] font-semibold text-brand-red-text border-[0.5px] border-border-strong hover:bg-red-bg-hover transition-colors"
             >
               {replyMode === 'ai' ? 'Delete' : 'Discard'}
             </button>
-            <button 
+            <button
+              data-demo-write="true"
               onClick={() => handleAction('reply')}
               className="px-4 py-2 rounded-lg text-[13px] font-semibold text-on-brand bg-brand-teal hover:bg-brand-teal-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >

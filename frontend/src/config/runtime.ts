@@ -17,3 +17,11 @@ export const DEFAULT_DASHBOARD_STAFF_ID = import.meta.env.VITE_DASHBOARD_STAFF_I
 export const REFRESH_INTERVAL_MS = parseNumber(import.meta.env.VITE_REFRESH_INTERVAL_MS, 4000);
 export const DEMO_CALENDAR_WEEK_START =
   import.meta.env.VITE_DEMO_CALENDAR_WEEK_START ?? '2026-03-16';
+export const DEMO_ROUTE = '/demo';
+
+/** True while the browser is on the public, read-only /demo surface. */
+export const isDemoMode = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.replace(/\/+$/, '') || '/';
+  return path === DEMO_ROUTE || path.startsWith(`${DEMO_ROUTE}/`);
+};

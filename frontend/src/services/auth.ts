@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../config/runtime';
+import { API_BASE_URL, isDemoMode } from '../config/runtime';
 
 export const TOKEN_KEY = 'sapient-ai.token';
 
@@ -15,6 +15,13 @@ export function setToken(token: string | null): void {
 
 /** All API calls (including mocks in real mode) go through this bearer wrapper. */
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  if (isDemoMode()) {
+    const method = (init.method || 'GET').toUpperCase();
+    if (method !== 'GET' && method !== 'HEAD') {
+      window.location.assign('/login');
+      throw new Error('Demo mode is read-only. Sign in to make changes.');
+    }
+  }
   const headers = new Headers(init.headers);
   const token = getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
